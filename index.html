@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYSTEM // Solo Leveling Daily Quest Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #030712;
+      --panel-bg: rgba(8, 22, 48, 0.85);
+      --panel-border: #00d2ff;
+      --neon-cyan: #00f0ff;
+      --neon-blue: #0066ff;
+      --neon-red: #ff2a55;
+      --neon-gold: #ffd700;
+      --text-main: #e2f1ff;
+      --text-muted: #7aa2c4;
+      --glow-cyan: 0 0 12px rgba(0, 240, 255, 0.6), inset 0 0 12px rgba(0, 240, 255, 0.15);
+      --glow-red: 0 0 14px rgba(255, 42, 85, 0.7), inset 0 0 14px rgba(255, 42, 85, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(0, 102, 255, 0.18) 0%, transparent 60%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 30px 30px, 30px 30px;
+      color: var(--text-main);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .system-container {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* System Window Frame */
+    .sys-window {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      box-shadow: var(--glow-cyan);
+      border-radius: 4px;
+      padding: 20px;
+      position: relative;
+      backdrop-filter: blur(8px);
+    }
+
+    .sys-window::before, .sys-window::after {
+      content: '';
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--neon-cyan);
+    }
+    .sys-window::before { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+    .sys-window::after { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+
+    .sys-window.penalty-mode {
+      border-color: var(--neon-red);
+      box-shadow: var(--glow-red);
+    }
+    .sys-window.penalty-mode::before, .sys-window.penalty-mode::after {
+      border-color: var(--neon-red);
+    }
+
+    .sys-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.3);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    .sys-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.7);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sys-badge {
+      border: 1px solid var(--neon-cyan);
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      font-family: 'Orbitron', sans-serif;
+      color: var(--neon-cyan);
+      background: rgba(0, 240, 255, 0.1);
+    }
+
+    /* Top Bar Controls */
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: 'Orbitron', sans-serif;
+      background: rgba(0, 102, 255, 0.2);
+      color: var(--neon-cyan);
+      border: 1px solid var(--neon-cyan);
+      padding: 7px 14px;
+      font-size: 0.78rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border-radius: 2px;
+    }
+
+    button:hover {
+      background: var(--neon-cyan);
+      color: #020813;
+      box-shadow: 0 0 12px var(--neon-cyan);
+      font-weight: 700;
+    }
+
+    button.btn-danger {
+      border-color: var(--neon-red);
+      color: var(--neon-red);
+      background: rgba(255, 42, 85, 0.12);
+    }
+    button.btn-danger:hover {
+      background: var(--neon-red);
+      color: #fff;
+      box-shadow: 0 0 12px var(--neon-red);
+    }
+
+    button.btn-gold {
+      border-color: var(--neon-gold);
+      color: var(--neon-gold);
+      background: rgba(255, 215, 0, 0.12);
+    }
+    button.btn-gold:hover {
+      background: var(--neon-gold);
+      color: #000;
+      box-shadow: 0 0 12px var(--neon-gold);
+    }
+
+    /* Status Window Grid */
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .status-grid { grid-template-columns: 1fr; }
+    }
+
+    .player-info p {
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed rgba(0, 240, 255, 0.15);
+      padding-bottom: 4px;
+    }
+
+    .label { color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .val { font-weight: 700; color: #fff; }
+    .rank-badge {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--neon-gold);
+      text-shadow: 0 0 8px rgba(255, 215, 0, 0.6);
+      font-size: 1.1rem;
+    }
+
+    /* XP Progress Bar */
+    .xp-section {
+      margin-top: 14px;
+    }
+    .xp-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      margin-bottom: 5px;
+      color: var(--neon-cyan);
+    }
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--neon-blue), var(--neon-cyan));
+      box-shadow: 0 0 10px var(--neon-cyan);
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    /* Stats Allocation */
+    .stats-box {
+      background: rgba(0, 10, 25, 0.55);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      padding: 12px;
+      border-radius: 3px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      font-size: 1.05rem;
+    }
+    .stat-add {
+      padding: 2px 9px;
+      font-size: 0.85rem;
+      margin-left: 8px;
+    }
+
+    /* Daily Quests */
+    .quest-item {
+      background: rgba(2, 12, 28, 0.7);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      padding: 14px;
+      margin-bottom: 12px;
+      border-radius: 3px;
+      transition: 0.2s;
+    }
+    .quest-item.completed {
+      border-color: #00ff88;
+      background: rgba(0, 255, 136, 0.06);
+    }
+    .quest-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .quest-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .quest-count {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.95rem;
+      color: var(--neon-cyan);
+    }
+    .quest-item.completed .quest-count {
+      color: #00ff88;
+    }
+    .quest-controls {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Forms & Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(1, 4, 12, 0.9);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--neon-cyan);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      background: rgba(0, 12, 30, 0.9);
+      border: 1px solid var(--neon-cyan);
+      color: #fff;
+      padding: 9px 12px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1rem;
+      border-radius: 2px;
+      outline: none;
+    }
+    input:focus {
+      box-shadow: 0 0 8px var(--neon-cyan);
+    }
+
+    .workout-edit-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 6px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    /* Notification Toast */
+    .system-toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120px);
+      background: rgba(4, 18, 40, 0.96);
+      border: 1.5px solid var(--neon-cyan);
+      box-shadow: var(--glow-cyan);
+      padding: 12px 24px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.9rem;
+      color: var(--neon-cyan);
+      z-index: 200;
+      transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      text-align: center;
+    }
+    .system-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .timer-text {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.85rem;
+      color: var(--neon-red);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="system-toast">[SYSTEM NOTIFICATION]</div>
+
+  <div class="system-container">
+    <!-- HEADER BAR -->
+    <div class="sys-window" style="padding: 14px 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div class="sys-title">
+          <span class="sys-badge">!</span> PLAYER SYSTEM
+        </div>
+        <div class="top-actions">
+          <button onclick="openEditWorkoutsModal()">+ SET WORKOUTS</button>
+          <button onclick="simulateNextDay()" title="Test daily reset & rank progression">NEXT DAY ⏭</button>
+          <button onclick="openSettingsModal()">SYSTEM ⚙</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATUS WINDOW -->
+    <div class="sys-window">
+      <div class="sys-header">
+        <div class="sys-title">STATUS</div>
+        <div style="font-size:0.9rem; color:var(--neon-gold); font-weight:700;">
+          STREAK: <span id="streakCount">0</span> DAYS 🔥
+        </div>
+      </div>
+
+      <div class="status-grid">
+        <div class="player-info">
+          <p><span class="label">NAME:</span> <span class="val" id="dispName">Sung Jin-Woo</span></p>
+          <p><span class="label">LEVEL:</span> <span class="val" id="dispLevel">1</span></p>
+          <p><span class="label">RANK:</span> <span class="rank-badge" id="dispRank">E-RANK HUNTER</span></p>
+          <p><span class="label">TITLE:</span> <span class="val" id="dispTitle">The Weakest Hunter</span></p>
+        </div>
+
+        <div class="stats-box">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px; border-bottom:1px solid rgba(0,240,255,0.2); padding-bottom:4px;">
+            <span style="color:var(--neon-cyan); font-weight:700;">ATTRIBUTES</span>
+            <span style="color:var(--neon-gold); font-weight:700;">POINTS: <span id="statPoints">0</span></span>
+          </div>
+          <div class="stat-row">
+            <span>STR (Strength)</span>
+            <div><strong id="statStr">10</strong> <button class="stat-add" id="btnStr" onclick="addStat('str')">+</button></div>
+          </div>
+          <div class="stat-row">
+            <span>AGI (Agility)</span>
+            <div><strong id="statAgi">10</strong> <button class="stat-add" id="btnAgi" onclick="addStat('agi')">+</button></div>
+          </div>
+          <div class="stat-row">
+            <span>VIT (Vitality)</span>
+            <div><strong id="statVit">10</strong> <button class="stat-add" id="btnVit" onclick="addStat('vit')">+</button></div>
+          </div>
+          <div class="stat-row">
+            <span>SEN (Sense)</span>
+            <div><strong id="statSen">10</strong> <button class="stat-add" id="btnSen" onclick="addStat('sen')">+</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="xp-section">
+        <div class="xp-header">
+          <span>EXPERIENCE (XP)</span>
+          <span id="xpText">0 / 100 XP</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="xpBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DAILY QUEST WINDOW -->
+    <div class="sys-window" id="questWindow">
+      <div class="sys-header">
+        <div class="sys-title">
+          <span class="sys-badge">!</span> DAILY QUEST: STRENGTH TRAINING
+        </div>
+        <div class="timer-text" id="resetTimer">RESET IN: 00:00:00</div>
+      </div>
+
+      <p style="color:var(--text-muted); margin-bottom:14px; font-size:0.95rem;">
+        GOAL: Complete all daily physical conditioning targets before midnight to earn XP and Stat Points.
+      </p>
+
+      <div id="questList"></div>
+
+      <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="font-size:0.9rem; color:var(--neon-red);">
+          ⚠ WARNING: Failing to complete the daily quest will trigger a Penalty Quest.
+        </div>
+        <button class="btn-gold" id="claimRewardBtn" onclick="claimDailyReward()" style="display:none;">
+          CLAIM QUEST REWARD (+XP)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONBOARDING / PLAYER AWAKENING MODAL -->
+  <div class="modal-overlay" id="awakeningModal">
+    <div class="sys-window modal-box">
+      <div class="sys-header">
+        <div class="sys-title">[PLAYER AWAKENING]</div>
+      </div>
+      <p style="margin-bottom:14px; color:var(--text-muted);">
+        You have been selected as a Player. Enter your Hunter credentials and set your initial daily training limits.
+      </p>
+      <div class="form-group">
+        <label>HUNTER NAME</label>
+        <input type="text" id="initName" placeholder="e.g. Sung Jin-Woo" value="Player" />
+      </div>
+      <div class="form-group">
+        <label>HUNTER TITLE</label>
+        <input type="text" id="initTitle" placeholder="e.g. Wolf Assassin" value="Awakened Trainee" />
+      </div>
+      <div class="form-group">
+        <label>INITIAL DAILY LIMITS</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <small style="color:var(--text-muted)">Push-ups Target</small>
+            <input type="number" id="initPushups" value="100" min="1" />
+          </div>
+          <div>
+            <small style="color:var(--text-muted)">Sit-ups Target</small>
+            <input type="number" id="initSitups" value="100" min="1" />
+          </div>
+          <div>
+            <small style="color:var(--text-muted)">Squats Target</small>
+            <input type="number" id="initSquats" value="100" min="1" />
+          </div>
+          <div>
+            <small style="color:var(--text-muted)">Running (km) Target</small>
+            <input type="number" id="initRun" value="10" min="1" />
+          </div>
+        </div>
+      </div>
+      <button style="width:100%; padding:12px; font-size:0.95rem;" onclick="completeAwakening()">
+        ACCEPT SYSTEM & AWAKEN
+      </button>
+    </div>
+  </div>
+
+  <!-- EDIT WORKOUTS & LIMITS MODAL -->
+  <div class="modal-overlay" id="editWorkoutsModal">
+    <div class="sys-window modal-box">
+      <div class="sys-header">
+        <div class="sys-title">CUSTOMIZE DAILY QUESTS</div>
+        <button class="btn-danger" onclick="closeModal('editWorkoutsModal')">X</button>
+      </div>
+      <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:12px;">
+        Add custom workouts or adjust your daily target limits.
+      </p>
+      <div id="workoutEditContainer"></div>
+      <button onclick="addNewWorkoutRow()" style="margin-bottom:14px; width:100%;">+ ADD NEW EXERCISE</button>
+      <button class="btn-gold" onclick="saveWorkoutChanges()" style="width:100%; padding:10px;">SAVE QUEST CONFIG</button>
+    </div>
+  </div>
+
+  <!-- SYSTEM SETTINGS & BACKUP MODAL -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="sys-window modal-box">
+      <div class="sys-header">
+        <div class="sys-title">SYSTEM SETTINGS & DATA</div>
+        <button class="btn-danger" onclick="closeModal('settingsModal')">X</button>
+      </div>
+      <div class="form-group">
+        <label>EDIT PLAYER NAME</label>
+        <input type="text" id="editPlayerName" />
+      </div>
+      <div class="form-group">
+        <label>EDIT PLAYER TITLE</label>
+        <input type="text" id="editPlayerTitle" />
+      </div>
+      <button onclick="updateProfileInfo()" style="width:100%; margin-bottom:18px;">UPDATE PROFILE</button>
+
+      <div style="border-top:1px solid rgba(0,240,255,0.25); padding-top:14px; display:flex; flex-direction:column; gap:10px;">
+        <label style="color:var(--neon-cyan); font-weight:700;">SAVE DATA BACKUP (JSON)</label>
+        <button onclick="exportSaveData()">EXPORT HUNTER DATA (.JSON)</button>
+        <label style="display:inline-block; text-align:center; border:1px solid var(--neon-cyan); padding:8px; cursor:pointer; font-family:'Orbitron',sans-serif; font-size:0.78rem; color:var(--neon-cyan);">
+          IMPORT HUNTER DATA (.JSON)
+          <input type="file" accept=".json" onchange="importSaveData(event)" style="display:none;" />
+        </label>
+        <button class="btn-danger" onclick="hardResetSystem()" style="margin-top:10px;">HARD RESET SYSTEM</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'solo_leveling_system_v1';
+
+    const RANKS = [
+      { minLevel: 1, name: 'E-RANK HUNTER', title: 'The Weakest Hunter' },
+      { minLevel: 5, name: 'D-RANK HUNTER', title: 'Iron-Willed Trainee' },
+      { minLevel: 12, name: 'C-RANK HUNTER', title: 'Steel-Body Fighter' },
+      { minLevel: 20, name: 'B-RANK HUNTER', title: 'Relentless Striker' },
+      { minLevel: 32, name: 'A-RANK HUNTER', title: 'High-Tier Commander' },
+      { minLevel: 45, name: 'S-RANK HUNTER', title: 'National Level Threat' },
+      { minLevel: 65, name: 'SHADOW MONARCH', title: 'King of the Dead' }
+    ];
+
+    let state = null;
+
+    function getTodayDateString() {
+      const now = new Date();
+      return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        document.getElementById('awakeningModal').classList.add('active');
+        return;
+      }
+      state = JSON.parse(raw);
+      checkDailyReset();
+      renderAll();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function completeAwakening() {
+      const name = document.getElementById('initName').value.trim() || 'Player';
+      const title = document.getElementById('initTitle').value.trim() || 'Awakened Trainee';
+      const pTarget = Math.max(1, parseInt(document.getElementById('initPushups').value) || 100);
+      const sTarget = Math.max(1, parseInt(document.getElementById('initSitups').value) || 100);
+      const sqTarget = Math.max(1, parseInt(document.getElementById('initSquats').value) || 100);
+      const rTarget = Math.max(1, parseInt(document.getElementById('initRun').value) || 10);
+
+      state = {
+        name,
+        title,
+        level: 1,
+        xp: 0,
+        streak: 0,
+        statPoints: 3,
+        stats: { str: 10, agi: 10, vit: 10, sen: 10 },
+        lastActiveDate: getTodayDateString(),
+        rewardClaimedToday: false,
+        penaltyActive: false,
+        workouts: [
+          { id: 'w1', name: 'Push-ups', current: 0, target: pTarget, unit: 'reps' },
+          { id: 'w2', name: 'Sit-ups', current: 0, target: sTarget, unit: 'reps' },
+          { id: 'w3', name: 'Squats', current: 0, target: sqTarget, unit: 'reps' },
+          { id: 'w4', name: 'Running', current: 0, target: rTarget, unit: 'km' }
+        ]
+      };
+
+      saveState();
+      document.getElementById('awakeningModal').classList.remove('active');
+      showToast('[SYSTEM] PLAYER AWAKENING COMPLETE!');
+      renderAll();
+    }
+
+    function checkDailyReset() {
+      const today = getTodayDateString();
+      if (state.lastActiveDate !== today) {
+        const allCompleted = state.workouts.every(w => w.current >= w.target);
+        if (!allCompleted && !state.rewardClaimedToday) {
+          state.streak = 0;
+          state.penaltyActive = true;
+          showToast('⚠ [PENALTY] INCOMPLETE DAILY QUEST! STREAK RESET.');
+        } else {
+          state.penaltyActive = false;
+        }
+
+        state.workouts.forEach(w => w.current = 0);
+        state.rewardClaimedToday = false;
+        state.lastActiveDate = today;
+        saveState();
+      }
+    }
+
+    function simulateNextDay() {
+      const allCompleted = state.workouts.every(w => w.current >= w.target);
+      if (!allCompleted && !state.rewardClaimedToday) {
+        state.streak = 0;
+        state.penaltyActive = true;
+        showToast('⚠ [PENALTY ZONE] QUEST FAILED! STREAK RESET TO 0.');
+      } else {
+        state.penaltyActive = false;
+        showToast('[NEW DAY] DAILY QUESTS RESET!');
+      }
+      state.workouts.forEach(w => w.current = 0);
+      state.rewardClaimedToday = false;
+      state.lastActiveDate = getTodayDateString();
+      saveState();
+      renderAll();
+    }
+
+    function getRankInfo(level) {
+      let currentRank = RANKS[0];
+      for (const r of RANKS) {
+        if (level >= r.minLevel) currentRank = r;
+      }
+      return currentRank;
+    }
+
+    function getXpForNextLevel(level) {
+      return level * 100;
+    }
+
+    function updateWorkoutProgress(id, delta) {
+      if (state.rewardClaimedToday) {
+        showToast('[SYSTEM] DAILY REWARD ALREADY CLAIMED TODAY!');
+        return;
+      }
+      const w = state.workouts.find(item => item.id === id);
+      if (!w) return;
+      w.current = Math.max(0, Math.min(w.target, w.current + delta));
+      saveState();
+      renderAll();
+    }
+
+    function completeSingleWorkout(id) {
+      if (state.rewardClaimedToday) return;
+      const w = state.workouts.find(item => item.id === id);
+      if (w) {
+        w.current = w.target;
+        saveState();
+        renderAll();
+      }
+    }
+
+    function claimDailyReward() {
+      if (state.rewardClaimedToday) return;
+      const allDone = state.workouts.every(w => w.current >= w.target);
+      if (!allDone) return;
+
+      state.rewardClaimedToday = true;
+      state.penaltyActive = false;
+      state.streak += 1;
+
+      const xpEarned = 100 + (state.streak * 15);
+      state.xp += xpEarned;
+
+      let leveledUp = false;
+      while (state.xp >= getXpForNextLevel(state.level)) {
+        state.xp -= getXpForNextLevel(state.level);
+        state.level += 1;
+        state.statPoints += 3;
+        leveledUp = true;
+      }
+
+      saveState();
+      renderAll();
+
+      if (leveledUp) {
+        showToast(`🎉 LEVEL UP! YOU ARE NOW LEVEL ${state.level}! (+3 STAT POINTS)`);
+      } else {
+        showToast(`✅ DAILY QUEST CLEARED! +${xpEarned} XP EARNED!`);
+      }
+    }
+
+    function addStat(statKey) {
+      if (state.statPoints <= 0) return;
+      state.stats[statKey] += 1;
+      state.statPoints -= 1;
+      saveState();
+      renderAll();
+    }
+
+    function renderAll() {
+      if (!state) return;
+
+      const rankObj = getRankInfo(state.level);
+      document.getElementById('dispName').textContent = state.name;
+      document.getElementById('dispLevel').textContent = state.level;
+      document.getElementById('dispRank').textContent = rankObj.name;
+      document.getElementById('dispTitle').textContent = state.title || rankObj.title;
+      document.getElementById('streakCount').textContent = state.streak;
+
+      document.getElementById('statPoints').textContent = state.statPoints;
+      document.getElementById('statStr').textContent = state.stats.str;
+      document.getElementById('statAgi').textContent = state.stats.agi;
+      document.getElementById('statVit').textContent = state.stats.vit;
+      document.getElementById('statSen').textContent = state.stats.sen;
+
+      ['btnStr', 'btnAgi', 'btnVit', 'btnSen'].forEach(btnId => {
+        document.getElementById(btnId).style.display = state.statPoints > 0 ? 'inline-block' : 'none';
+      });
+
+      const nextXp = getXpForNextLevel(state.level);
+      document.getElementById('xpText').textContent = `${state.xp} / ${nextXp} XP`;
+      document.getElementById('xpBar').style.width = `${Math.min(100, (state.xp / nextXp) * 100)}%`;
+
+      const questWindow = document.getElementById('questWindow');
+      if (state.penaltyActive) {
+        questWindow.classList.add('penalty-mode');
+      } else {
+        questWindow.classList.remove('penalty-mode');
+      }
+
+      const listEl = document.getElementById('questList');
+      listEl.innerHTML = '';
+
+      state.workouts.forEach(w => {
+        const isDone = w.current >= w.target;
+        const pct = Math.min(100, (w.current / w.target) * 100);
+        const step = w.unit === 'km' ? 1 : 10;
+
+        const div = document.createElement('div');
+        div.className = `quest-item ${isDone ? 'completed' : ''}`;
+        div.innerHTML = `
+          <div class="quest-top">
+            <span class="quest-name">${isDone ? '✔ ' : ''}${w.name}</span>
+            <span class="quest-count">[${w.current} / ${w.target} ${w.unit}]</span>
+          </div>
+          <div class="progress-track" style="height:6px;">
+            <div class="progress-fill" style="width:${pct}%; background:${isDone ? '#00ff88' : ''};"></div>
+          </div>
+          <div class="quest-controls">
+            <button onclick="updateWorkoutProgress('${w.id}', 1)">+1</button>
+            <button onclick="updateWorkoutProgress('${w.id}', ${step})">+${step}</button>
+            <button onclick="updateWorkoutProgress('${w.id}', -1)">-1</button>
+            <button class="btn-gold" onclick="completeSingleWorkout('${w.id}')">COMPLETE</button>
+          </div>
+        `;
+        listEl.appendChild(div);
+      });
+
+      const allCompleted = state.workouts.length > 0 && state.workouts.every(w => w.current >= w.target);
+      const claimBtn = document.getElementById('claimRewardBtn');
+      if (allCompleted && !state.rewardClaimedToday) {
+        claimBtn.style.display = 'inline-block';
+      } else {
+        claimBtn.style.display = 'none';
+      }
+    }
+
+    // Modal Controls
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function openEditWorkoutsModal() {
+      const container = document.getElementById('workoutEditContainer');
+      container.innerHTML = '';
+      state.workouts.forEach(w => {
+        appendWorkoutEditRow(w.name, w.target, w.unit);
+      });
+      document.getElementById('editWorkoutsModal').classList.add('active');
+    }
+
+    function appendWorkoutEditRow(name = '', target = 50, unit = 'reps') {
+      const container = document.getElementById('workoutEditContainer');
+      const row = document.createElement('div');
+      row.className = 'workout-edit-row';
+      row.innerHTML = `
+        <input type="text" class="w-name" placeholder="Exercise name" value="${name}" />
+        <input type="number" class="w-target" placeholder="Limit" value="${target}" min="1" />
+        <input type="text" class="w-unit" placeholder="Unit" value="${unit}" />
+        <button class="btn-danger" onclick="this.parentElement.remove()">X</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function addNewWorkoutRow() {
+      appendWorkoutEditRow('', 50, 'reps');
+    }
+
+    function saveWorkoutChanges() {
+      const rows = document.querySelectorAll('.workout-edit-row');
+      const updated = [];
+      rows.forEach((row, idx) => {
+        const name = row.querySelector('.w-name').value.trim();
+        const target = Math.max(1, parseInt(row.querySelector('.w-target').value) || 10);
+        const unit = row.querySelector('.w-unit').value.trim() || 'reps';
+        if (name) {
+          const existing = state.workouts.find(w => w.name.toLowerCase() === name.toLowerCase());
+          updated.push({
+            id: 'w_' + idx + '_' + Date.now(),
+            name,
+            target,
+            unit,
+            current: existing ? Math.min(existing.current, target) : 0
+          });
+        }
+      });
+      if (updated.length === 0) {
+        showToast('⚠ ADD AT LEAST ONE WORKOUT!');
+        return;
+      }
+      state.workouts = updated;
+      saveState();
+      closeModal('editWorkoutsModal');
+      renderAll();
+      showToast('[SYSTEM] DAILY QUEST TARGETS UPDATED!');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('editPlayerName').value = state.name;
+      document.getElementById('editPlayerTitle').value = state.title;
+      document.getElementById('settingsModal').classList.add('active');
+    }
+
+    function updateProfileInfo() {
+      const n = document.getElementById('editPlayerName').value.trim();
+      const t = document.getElementById('editPlayerTitle').value.trim();
+      if (n) state.name = n;
+      if (t) state.title = t;
+      saveState();
+      renderAll();
+      closeModal('settingsModal');
+      showToast('[SYSTEM] HUNTER PROFILE UPDATED!');
+    }
+
+    function exportSaveData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute("href", dataStr);
+      a.setAttribute("download", `hunter_${state.name.toLowerCase().replace(/\s+/g, '_')}_save.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function importSaveData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed.name && Array.isArray(parsed.workouts)) {
+            state = parsed;
+            saveState();
+            renderAll();
+            closeModal('settingsModal');
+            showToast('[SYSTEM] SAVE DATA RESTORED SUCCESSFULLY!');
+          } else {
+            showToast('⚠ INVALID SAVE FILE!');
+          }
+        } catch (err) {
+          showToast('⚠ ERROR READING SAVE FILE!');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function hardResetSystem() {
+      if (confirm('Are you sure you want to delete all Hunter progress and reset the System?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }
+    }
+
+    // Countdown Timer to Midnight
+    function updateCountdown() {
+      const now = new Date();
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+      const diff = midnight - now;
+      const hrs = String(Math.floor(diff / (1000 * 60 * 60))).padStart(2, '0');
+      const mins = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
+      const secs = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+      document.getElementById('resetTimer').textContent = `RESET IN: ${hrs}:${mins}:${secs}`;
+    }
+
+    setInterval(updateCountdown, 1000);
+    updateCountdown();
+    loadState();
+  </script>
+</body>
+</html>
